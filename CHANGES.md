@@ -1,5 +1,12 @@
 # Changes from Arman VPN
 
+## v1.0.24-insta.4
+
+- Redesigned the Flutter shell for Windows and Android.
+- Added Blue, Pure White, Pure Black, and Copper palettes, with matching in-app logos and a saved preference. Android build code is 289.
+- Fixed Windows taskbar pinning with a dedicated application identity and a stable launcher that uses the same profile.
+- Reused the verified VPN core binaries and kept connection behavior unchanged.
+
 ## v1.0.24-insta.3 • 2026-12-21
 
 This public snapshot derives from [armanlife/arman-vpn-client at d42be75](https://github.com/armanlife/arman-vpn-client/tree/d42be7573ae36d512dd178b54b61304174a53c3e). It includes the source used by the fork for the Windows x64 and Android release, including changes made during local testing.

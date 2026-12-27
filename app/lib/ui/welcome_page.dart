@@ -7,6 +7,7 @@ import '../app_settings.dart';
 import '../core/android_core.dart';
 import '../core/core_controller.dart';
 import '../l10n/app_localizations.dart';
+import 'appearance.dart';
 import 'widgets.dart';
 
 /// The first run: the user picks a language and a country, and the
@@ -71,29 +72,39 @@ class _WelcomePageState extends State<WelcomePage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: theme.brightness == Brightness.dark
-                ? const [Color(0xFF122454), Color(0xFF090F23), Color(0xFF0A2936)]
-                : const [Color(0xFFE0EEFF), Color(0xFFF7FBFF), Color(0xFFDCF9F3)],
+            colors: [palette.heroTop, palette.background],
           ),
         ),
         child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: const BoxConstraints(maxWidth: 492),
             child: Panel(
               padding: const EdgeInsets.all(32),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppLogo(size: 74)),
+                  Align(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(19),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: AppLogo(size: 58),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     l.appTitle,
@@ -168,6 +179,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     autofocus: Platform.isAndroid && AndroidCore.isTv,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: _saving ? null : _start,
                     child: Text(l.start),

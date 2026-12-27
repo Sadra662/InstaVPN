@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -16,7 +17,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCopyright("Application based on Arman VPN. See LICENSE.txt in the application folder.")]
 [assembly: AssemblyVersion("1.0.24.0")]
 [assembly: AssemblyFileVersion("1.0.24.0")]
-[assembly: AssemblyInformationalVersion("1.0.24-insta.3")]
+[assembly: AssemblyInformationalVersion("1.0.24-insta.taskbar")]
 
 internal static class Launcher
 {
@@ -127,6 +128,129 @@ internal static class Launcher
         return dir;
     }
 
+    const string AppId = "InstaVPN.Client.Windows";
+
+    static string StableLauncher(string root)
+    {
+        string source = Assembly.GetExecutingAssembly().Location;
+        string target = Child(root, "InstaVPN.exe");
+        if (String.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+            return target;
+        if (File.Exists(target))
+        {
+            CheckReal(target);
+            using (var a = File.OpenRead(source))
+            using (var b = File.OpenRead(target))
+                if (a.Length == b.Length && Digest(a) == Digest(b)) return target;
+        }
+        // Keep pins pointing to a stable path when the unpacked version changes.
+        string temp = Child(root, "launcher-" + Guid.NewGuid().ToString("N") + ".tmp");
+        File.Copy(source, temp);
+        try
+        {
+            if (File.Exists(target)) File.Replace(temp, target, null);
+            else File.Move(temp, target);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+        return target;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PropertyKey
+    {
+        public Guid Format;
+        public uint Id;
+        public PropertyKey(uint id)
+        {
+            Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+            Id = id;
+        }
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    struct StringValue
+    {
+        [FieldOffset(0)] public ushort Type;
+        [FieldOffset(8)] public IntPtr Text;
+    }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"),
+     InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface PropertyStore
+    {
+        void GetCount(out uint count);
+        void GetAt(uint index, out PropertyKey key);
+        void GetValue(ref PropertyKey key, out StringValue value);
+        void SetValue(ref PropertyKey key, ref StringValue value);
+        void Commit();
+    }
+
+    [DllImport("shell32.dll", PreserveSig = false)]
+    static extern void SHGetPropertyStoreForWindow(
+        IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out PropertyStore store);
+
+    static void SetProperty(PropertyStore store, uint id, string text)
+    {
+        var key = new PropertyKey(id);
+        var value = new StringValue { Type = 31, Text = Marshal.StringToCoTaskMemUni(text) };
+        try { store.SetValue(ref key, ref value); }
+        finally { Marshal.FreeCoTaskMem(value.Text); }
+    }
+
+    static void SetTaskbarIdentity(IntPtr hwnd, string path)
+    {
+        Guid iid = typeof(PropertyStore).GUID;
+        PropertyStore store;
+        SHGetPropertyStoreForWindow(hwnd, ref iid, out store);
+        try
+        {
+            // The relaunch properties must be set before the explicit ID.
+            SetProperty(store, 2, "\"" + path + "\"");
+            SetProperty(store, 3, path + ",0");
+            SetProperty(store, 4, "InstaVPN");
+            SetProperty(store, 5, AppId);
+        }
+        finally { Marshal.ReleaseComObject(store); }
+    }
+
+    delegate bool WindowCallback(IntPtr hwnd, IntPtr param);
+
+    [DllImport("user32.dll")] static extern bool EnumWindows(WindowCallback callback, IntPtr param);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetWindowText(IntPtr hwnd, StringBuilder name, int capacity);
+
+    static void ConfigureChildTaskbar(Process process, string path)
+    {
+        var watch = Stopwatch.StartNew();
+        var name = new StringBuilder(128);
+        uint processId = (uint)process.Id;
+        while (!process.HasExited && watch.ElapsedMilliseconds < 8000)
+        {
+            IntPtr match = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr hwnd, IntPtr unused) {
+                uint pid;
+                GetWindowThreadProcessId(hwnd, out pid);
+                if (pid != processId) return true;
+                name.Clear();
+                GetWindowText(hwnd, name, name.Capacity);
+                if (name.ToString().Trim() != "InstaVPN") return true;
+                match = hwnd;
+                return false;
+            }, IntPtr.Zero);
+            if (match != IntPtr.Zero)
+            {
+                try { SetTaskbarIdentity(match, path); }
+                catch (COMException) { }
+                return;
+            }
+            Thread.Sleep(35);
+        }
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -139,6 +263,7 @@ internal static class Launcher
             string root=Path.GetFullPath(Path.Combine(parent,verify?"InstaVPN-test":"InstaVPN"));
             string dir=Prepare(root);
             if(verify) return 0;
+            var stable=StableLauncher(root);
             var user=Child(root,"user-data");
             Directory.CreateDirectory(user);
             CheckReal(user);
@@ -149,6 +274,7 @@ internal static class Launcher
             using(var process=Process.Start(app))
             {
                 if(process==null) throw new IOException("Unable to start the application.");
+                ConfigureChildTaskbar(process, stable);
             }
             return 0;
         }

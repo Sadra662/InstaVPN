@@ -49,6 +49,6 @@ if ($check.ExitCode) { throw 'Launcher verification failed' }
 Get-FileHash build/InstaVPN.exe, build/InstaVPN.apk
 ```
 
-The launcher verification mode extracts a test runtime under the current directory and checks its contents without starting the VPN. A self-signed rebuild cannot replace an install signed with another key. Signatures, timestamps and archive ordering may cause independent builds to differ. The Android signing certificate fingerprint for v1.0.24-insta.3 is `cdcea714a468d838d85ea607e10edc6b2049eb2ea0ab046263767d381ac3c4ec` (SHA-256).
+The launcher verification mode extracts a test runtime under the current directory and checks its contents without starting the VPN. A self-signed rebuild cannot replace an install signed with another key. Signatures, timestamps and archive ordering may cause independent builds to differ. The Android signing certificate fingerprint for v1.0.24-insta.4 is `cdcea714a468d838d85ea607e10edc6b2049eb2ea0ab046263767d381ac3c4ec` (SHA-256).
 
 The other packaging scripts in `scripts` are inherited from upstream. They use different naming and signing conventions.

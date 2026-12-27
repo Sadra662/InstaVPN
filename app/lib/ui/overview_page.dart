@@ -14,6 +14,7 @@ import '../core/models.dart';
 import '../core/ports.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
+import 'appearance.dart';
 import 'browser_signin.dart';
 import 'bypass_apps_page.dart';
 import 'connection_mode.dart';
@@ -331,9 +332,7 @@ class _DesktopHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final p = base.brightness == Brightness.dark
-        ? _HomePalette.night
-        : _HomePalette.day;
+    final p = _HomePalette.fromTheme(context);
     final page = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -348,7 +347,7 @@ class _DesktopHome extends StatelessWidget {
             top: -140,
             left: -120,
             child: _Glow(
-              color: _accent(p),
+              color: p.monochrome ? Colors.transparent : _accent(p),
               size: 420,
               alpha: p.dark ? 0.20 : 0.18,
             ),
@@ -461,8 +460,9 @@ class _DesktopHome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: 26),
         Center(
-          child: _PowerOrb(
+          child: _PowerTile(
             palette: p,
             on: on,
             accent: accent,
@@ -546,7 +546,7 @@ class _DesktopHome extends StatelessWidget {
                 ? onOpenAccounts
                 : null,
           )
-        else
+        else if (on && look.hint.isNotEmpty && look.hint != l.tapToDisconnect)
           // A start failure's hint is general; the core's reason is on
           // hover or a long press.
           Tooltip(
@@ -554,7 +554,7 @@ class _DesktopHome extends StatelessWidget {
                 ? status.state.message
                 : '',
             child: Text(
-              !on ? l.tapToConnect : look.hint,
+              look.hint,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
             ),
@@ -1043,8 +1043,8 @@ class _HomePalette {
     required this.error,
     required this.second,
     required this.third,
-    required this.discOff,
-    required this.discOffEdge,
+    required this.buttonOff,
+    required this.monochrome,
   });
 
   final bool dark;
@@ -1062,44 +1062,31 @@ class _HomePalette {
   /// Colors of the background's soft lights, with the state's.
   final Color second;
   final Color third;
-  final List<Color> discOff;
-  final Color discOffEdge;
+  final Color buttonOff;
+  final bool monochrome;
 
-  static const night = _HomePalette(
-    dark: true,
-    top: Midnight.top,
-    bottom: Midnight.bottom,
-    text: Colors.white,
-    muted: Midnight.muted,
-    card: Color(0x16FFFFFF),
-    cardBorder: Color(0x24FFFFFF),
-    idle: Midnight.idle,
-    connected: Midnight.connected,
-    busy: Midnight.busy,
-    error: Midnight.error,
-    second: Color(0xFF3887FF),
-    third: Color(0xFF28F2DE),
-    discOff: [Color(0xFF1A3E6D), Color(0xFF0B1B39)],
-    discOffEdge: Color(0x1FFFFFFF),
-  );
-
-  static const day = _HomePalette(
-    dark: false,
-    top: Color(0xFFDCF0FF),
-    bottom: Color(0xFFF2FBFA),
-    text: Color(0xFF0C2143),
-    muted: Color(0xFF48637A),
-    card: Color(0xECFFFFFF),
-    cardBorder: Color(0x24376587),
-    idle: Color(0xFF076EAF),
-    connected: Color(0xFF007C73),
-    busy: Color(0xFFF08C00),
-    error: Color(0xFFE5484D),
-    second: Color(0xFF38B6FF),
-    third: Color(0xFF32CCB7),
-    discOff: [Colors.white, Color(0xFFE6F5FB)],
-    discOffEdge: Color(0x41076EAF),
-  );
+  factory _HomePalette.fromTheme(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final colors = theme.colorScheme;
+    return _HomePalette(
+      dark: palette.dark,
+      top: palette.heroTop,
+      bottom: palette.background,
+      text: colors.onSurface,
+      muted: colors.onSurfaceVariant,
+      card: palette.panel,
+      cardBorder: colors.outlineVariant,
+      idle: colors.primary,
+      connected: palette.dark ? const Color(0xFF83E0B8) : const Color(0xFF166647),
+      busy: palette.dark ? const Color(0xFFFFB547) : const Color(0xFF925018),
+      error: colors.error,
+      second: palette.monochrome ? Colors.transparent : palette.seed,
+      third: palette.monochrome ? Colors.transparent : colors.tertiary,
+      buttonOff: palette.offButton,
+      monochrome: palette.monochrome,
+    );
+  }
 }
 
 /// The phone's home: the switch in the middle over soft lights and wavy
@@ -1169,9 +1156,7 @@ class _PhoneHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final p = base.brightness == Brightness.dark
-        ? _HomePalette.night
-        : _HomePalette.day;
+    final p = _HomePalette.fromTheme(context);
     final page = AnnotatedRegion<SystemUiOverlayStyle>(
       value: (p.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
           .copyWith(statusBarColor: Colors.transparent),
@@ -1291,7 +1276,7 @@ class _PhoneHome extends StatelessWidget {
         Positioned(
           top: -120,
           left: -100,
-          child: _Glow(color: accent, size: 360, alpha: p.dark ? 0.22 : 0.20),
+          child: _Glow(color: p.monochrome ? Colors.transparent : accent, size: 360, alpha: p.dark ? 0.22 : 0.20),
         ),
         Positioned(
           top: 160,
@@ -1324,7 +1309,7 @@ class _PhoneHome extends StatelessWidget {
               const Spacer(),
               SizedBox(height: short ? 4 : 16),
               Center(
-                child: _PowerOrb(
+                child: _PowerTile(
                   palette: p,
                   scale: short ? 0.68 : 1,
                   // A TV starts on the switch, its ring showing.
@@ -1414,7 +1399,7 @@ class _PhoneHome extends StatelessWidget {
                         : null,
                   ),
                 )
-              else
+              else if (look.hint.isNotEmpty && look.hint != press)
                 // A start failure's hint is general; the core's reason is
                 // on a long press.
                 Tooltip(
@@ -1424,7 +1409,7 @@ class _PhoneHome extends StatelessWidget {
                       ? status.state.message
                       : '',
                   child: Text(
-                    look.hint.isNotEmpty ? look.hint : press,
+                    look.hint,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
                   ),
@@ -1865,7 +1850,7 @@ class _Glow extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            color.withValues(alpha: alpha),
+            color.withValues(alpha: color.a * alpha),
             color.withValues(alpha: 0),
           ],
         ),
@@ -1900,7 +1885,7 @@ class _HomeCard extends StatelessWidget {
           ? null
           : [
               BoxShadow(
-                color: const Color(0xFF224664).withValues(alpha: 0.08),
+                color: const Color(0xFF73513E).withValues(alpha: 0.08),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
@@ -2032,8 +2017,8 @@ class _HomeDelay extends StatelessWidget {
 /// over wavy contour lines. It stays still: an endless animation redraws the
 /// window every frame, and kept a CPU core busy even with the window hidden
 /// in the tray.
-class _PowerOrb extends StatelessWidget {
-  const _PowerOrb({
+class _PowerTile extends StatelessWidget {
+  const _PowerTile({
     required this.palette,
     this.scale = 1,
     this.autofocus = false,
@@ -2063,111 +2048,105 @@ class _PowerOrb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final area = 250.0 * scale;
-    final ring = 186.0 * scale;
-    final disc = 152.0 * scale;
-    final reach = 70.0 * scale;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+    );
+    final emphasis = on
+        ? (p.dark ? const Color(0xFF201912) : Colors.white)
+        : p.text;
     return Tooltip(
       message: tooltip,
-      child: SizedBox.square(
-        dimension: area,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            // Contour lines reaching past the button's area. They stand
-            // still, also while connecting: turned, the layer cannot be
-            // reused. The arc alone shows the wait.
-            Positioned(
-              left: -reach,
-              top: -reach,
-              right: -reach,
-              bottom: -reach,
-              child: IgnorePointer(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _Contours(
-                      color: accent,
-                      alpha: p.dark ? 0.34 : 0.30,
-                    ),
-                  ),
-                ),
-              ),
+      excludeFromSemantics: true,
+      child: SizedBox(
+        width: 360,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(26),
+              side: BorderSide(color: p.cardBorder),
             ),
-            Container(
-              width: area,
-              height: area,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    accent.withValues(alpha: on ? 0.30 : 0.10),
-                    accent.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              width: ring,
-              height: ring,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: accent.withValues(alpha: on ? 0.64 : 0.34),
-                  width: 1.5,
-                ),
-              ),
-            ),
-            // Connecting can take a while when Mozilla is slow to answer,
-            // so the ring keeps moving to show the wait is expected and
-            // something is still happening.
-            if (busy || connecting) _ConnectingRing(size: ring, color: accent),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              width: disc,
-              height: disc,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: on
-                      ? [Color.lerp(accent, Colors.white, 0.28)!, accent]
-                      : p.discOff,
-                ),
-                border: Border.all(
-                  color: on
-                      ? Colors.white.withValues(alpha: 0.4)
-                      : p.discOffEdge,
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: on
-                        ? accent.withValues(alpha: 0.32)
-                        : (p.dark ? Colors.black : const Color(0xFF224664))
-                              .withValues(alpha: p.dark ? 0.45 : 0.14),
-                    blurRadius: on ? 30 : 18,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(scale < 1 ? 8 : 10),
+            child: Material(
+              color: on ? accent : p.buttonOff,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: Semantics(
+                button: true,
+                toggled: on,
                 child: InkWell(
                   autofocus: autofocus,
                   onTap: busy ? null : onPressed,
-                  child: Icon(
-                    Icons.power_settings_new_rounded,
-                    size: 62 * scale,
-                    color: on ? (p.dark ? Midnight.bottom : Colors.white) : p.idle,
+                  child: Stack(
+                    alignment: AlignmentDirectional.center,
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _TileLines(
+                                color: emphasis,
+                                alpha: p.dark ? 0.13 : 0.11,
+                                rtl: Directionality.of(context) == TextDirection.rtl,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          15, scale < 1 ? 12 : 20, 22, scale < 1 ? 12 : 20,
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox.square(
+                              dimension: scale < 1 ? 46 : 54,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: emphasis.withValues(alpha: 0.10),
+                                      border: Border.all(
+                                        color: emphasis.withValues(alpha: 0.22),
+                                      ),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: SizedBox.expand(
+                                      child: Icon(
+                                        Icons.power_settings_new_rounded,
+                                        color: emphasis,
+                                        size: scale < 1 ? 23 : 27,
+                                      ),
+                                    ),
+                                  ),
+                                  if (busy || connecting)
+                                    _ConnectingRing(
+                                      size: scale < 1 ? 42 : 50,
+                                      color: emphasis,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 15),
+                            Expanded(
+                              child: Text(
+                                tooltip,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(color: emphasis, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -2288,48 +2267,42 @@ class _ConnectingArc extends CustomPainter {
       old.color != color || old.still != still;
 }
 
-/// How many times the contour lines have been painted. The paths are painted once, in a layer of
+/// How many times the button pattern has been painted. The paths are painted once, in a layer of
 /// their own, and the arc's frames must not paint them again: the test
 /// watching this catches a missing [RepaintBoundary].
 @visibleForTesting
 int debugContourPaints = 0;
 
-/// Split concentric paths and small waypoints around the power button.
-class _Contours extends CustomPainter {
-  _Contours({required this.color, required this.alpha});
+/// A short line pattern beside the switch's label.
+class _TileLines extends CustomPainter {
+  _TileLines({required this.color, required this.alpha, required this.rtl});
 
   final Color color;
   final double alpha;
+  final bool rtl;
 
   @override
   void paint(Canvas canvas, Size size) {
     debugContourPaints++;
-    final center = size.center(Offset.zero);
-    final unit = size.shortestSide / 390.0;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.25 * unit;
-    for (var i = 0; i < 3; i++) {
-      final radius = (106 + 10 * i) * unit;
-      final start = (i * 0.47 - 0.82) * math.pi;
-      final bounds = Rect.fromCircle(center: center, radius: radius);
-      line.color = color.withValues(alpha: alpha * (1 - 0.22 * i));
-      for (var j = 0; j < 3; j++) {
-        final a = start + j * math.pi * 2 / 3;
-        canvas.drawArc(bounds, a, math.pi * 0.57, false, line);
-      }
-      final node = center + Offset.fromDirection(start, radius);
-      canvas.drawCircle(
-        node,
-        (3.4 - i * 0.5) * unit,
-        Paint()..color = color.withValues(alpha: 0.72 - i * 0.15),
-      );
+    if (size.width < 230) return;
+    canvas.save();
+    if (rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
     }
+    final stroke = Paint()
+      ..color = color.withValues(alpha: alpha)
+      ..strokeWidth = 1.3;
+    for (var i = 0; i < 6; i++) {
+      final x = size.width - 44 + i * 8;
+      canvas.drawLine(Offset(x - 24, size.height), Offset(x + 24, 0), stroke);
+    }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_Contours old) => old.color != color || old.alpha != alpha;
+  bool shouldRepaint(_TileLines old) =>
+      old.color != color || old.alpha != alpha || old.rtl != rtl;
 }
 
 /// The data used of the active account: a ring that fills as it is used,

@@ -13,6 +13,7 @@ import '../core/tun_service.dart';
 import '../desktop/desktop_bridge.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
+import 'appearance.dart';
 import 'bypass_apps_page.dart';
 import 'connection_mode.dart';
 import 'data_usage.dart';
@@ -697,17 +698,34 @@ class _SettingsPageState extends State<SettingsPage> {
               (code, languageNames[code]!, languageStyle(code)),
           ],
         ),
-        _Choice<ThemeMode>(
+        _Choice<Appearance>(
           icon: Icons.brightness_6_outlined,
-          title: l.theme,
-          value: s.themeMode,
-          onChanged: (v) => s.update(themeMode: v),
+          title: switch (l.localeName.split('_').first) {
+            'fa' => 'ظاهر',
+            'ar' => 'المظهر',
+            _ => 'Appearance',
+          },
+          value: s.appearance,
+          onChanged: (v) => s.update(appearance: v),
+          leading: (appearance) =>
+              AppearanceLogo(appearance: appearance, size: 32),
           options: [
-            (ThemeMode.system, l.themeSystem, null),
-            (ThemeMode.light, l.themeLight, null),
-            (ThemeMode.dark, l.themeDark, null),
+            for (final appearance in Appearance.values)
+              (appearance, appearanceName(appearance, l.localeName.split('_').first), null),
           ],
         ),
+        if (s.appearance == Appearance.blue || s.appearance == Appearance.copper)
+          _Choice<ThemeMode>(
+            icon: Icons.brightness_6_outlined,
+            title: l.theme,
+            value: s.themeMode,
+            onChanged: (v) => s.update(themeMode: v),
+            options: [
+              (ThemeMode.system, l.themeSystem, null),
+              (ThemeMode.light, l.themeLight, null),
+              (ThemeMode.dark, l.themeDark, null),
+            ],
+          ),
         if (!Platform.isAndroid)
           _Choice<CloseAction>(
             icon: Icons.close_rounded,

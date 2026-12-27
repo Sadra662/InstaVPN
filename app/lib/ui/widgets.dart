@@ -10,6 +10,7 @@ import '../core/remote_flags.dart';
 import '../core/updates.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
+import 'appearance.dart';
 import 'country_names.dart';
 import 'format.dart';
 import 'local_country_names.dart';
@@ -29,12 +30,9 @@ class AppLogo extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/logo.png',
-    width: size,
-    height: size,
-    filterQuality: FilterQuality.medium,
-    excludeFromSemantics: true,
+  Widget build(BuildContext context) => AppearanceLogo(
+    appearance: AppPalette.of(context).appearance,
+    size: size,
   );
 }
 
@@ -44,8 +42,8 @@ class AppLogo extends StatelessWidget {
 /// Cloudflare WARP's orange, for what WARP does.
 const warpOrange = Color(0xFFF38020);
 
-const downloadColor = Color(0xFF009F96);
-const uploadColor = Color(0xFF4285E9);
+const downloadColor = Color(0xFF138B69);
+const uploadColor = Color(0xFFAD482D);
 
 abstract final class StatusColors {
   static const good = Color(0xFF22A06B);
@@ -178,36 +176,12 @@ String locationName(AppLocalizations l, String code, String name) =>
     : countryName(l, code, name);
 
 /// The phone home's colors: a deep navy night and the state's light.
-abstract final class Midnight {
-  static const top = Color(0xFF101C47);
-  static const bottom = Color(0xFF060D20);
-  static const connected = Color(0xFF28F2CF);
-  static const busy = Color(0xFFFFB547);
-  static const error = Color(0xFFFF5C7A);
-  static const idle = Color(0xFF6FCBFF);
-  static const muted = Color(0xFFB3C9DB);
-}
-
-/// A dark theme for the phone's home and its navigation bar, with the
-/// app's fonts.
+/// Keep the same palette on the dark home page and its navigation bar.
 ThemeData midnightTheme(ThemeData base) {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: Midnight.idle,
-        brightness: Brightness.dark,
-      ).copyWith(
-        surface: Midnight.bottom,
-        surfaceContainer: Midnight.bottom,
-        onSurface: Colors.white,
-        onSurfaceVariant: Midnight.muted,
-        secondaryContainer: Colors.white.withValues(alpha: 0.10),
-        onSecondaryContainer: Colors.white,
-      );
-  return ThemeData(
-    colorScheme: scheme,
-    fontFamily: base.textTheme.bodyMedium?.fontFamily,
+  final palette = base.extension<AppPalette>();
+  return base.copyWith(
     navigationBarTheme: base.navigationBarTheme.copyWith(
-      backgroundColor: Midnight.bottom,
+      backgroundColor: palette?.navigation ?? base.colorScheme.surface,
       surfaceTintColor: Colors.transparent,
     ),
   );

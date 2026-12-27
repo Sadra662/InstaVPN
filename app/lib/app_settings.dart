@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 /// What the window's close button does.
 enum CloseAction { ask, tray, quit }
 
+/// The color palette for the app. White and black always use their own brightness.
+enum Appearance { blue, white, black, copper }
+
 /// How a new account signs in: with the email and password form or through
 /// the in-app browser on supported platforms.
 enum SignInMethod { api, browser }
@@ -22,6 +25,7 @@ class AppSettings extends ChangeNotifier {
   /// language.
   String language = '';
   ThemeMode themeMode = ThemeMode.system;
+  Appearance appearance = Appearance.blue;
   CloseAction closeAction = CloseAction.ask;
 
   /// True until the user finished the welcome page.
@@ -215,6 +219,8 @@ class AppSettings extends ChangeNotifier {
         }
         s.themeMode =
             ThemeMode.values.asNameMap()[j['theme']] ?? ThemeMode.system;
+        s.appearance = Appearance.values.asNameMap()[j['appearance']] ??
+            Appearance.blue;
         s.closeAction =
             CloseAction.values.asNameMap()[j['close']] ?? CloseAction.ask;
         s.firstRun = j['welcome_done'] != true;
@@ -272,6 +278,7 @@ class AppSettings extends ChangeNotifier {
   void update({
     String? language,
     ThemeMode? themeMode,
+    Appearance? appearance,
     CloseAction? closeAction,
     SignInMethod? signInMethod,
     bool? firstRun,
@@ -318,6 +325,7 @@ class AppSettings extends ChangeNotifier {
     this.firstRun = firstRun ?? this.firstRun;
     this.language = language ?? this.language;
     this.themeMode = themeMode ?? this.themeMode;
+    this.appearance = appearance ?? this.appearance;
     this.closeAction = closeAction ?? this.closeAction;
     this.signInMethod = signInMethod ?? this.signInMethod;
     notifyListeners();
@@ -333,6 +341,7 @@ class AppSettings extends ChangeNotifier {
         const JsonEncoder.withIndent('  ').convert({
           'language': language,
           'theme': themeMode.name,
+          'appearance': appearance.name,
           'close': closeAction.name,
           'signin_method': signInMethod.name,
           'welcome_done': !firstRun,

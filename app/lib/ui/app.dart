@@ -10,6 +10,7 @@ import '../core/core_controller.dart';
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import 'about_page.dart';
+import 'appearance.dart';
 import 'announcement_panel.dart';
 import 'accounts_page.dart';
 import 'focus_ring.dart';
@@ -24,37 +25,33 @@ import 'still_when_hidden.dart';
 import 'welcome_page.dart';
 import 'widgets.dart';
 
-ThemeData _theme(Brightness brightness, Locale locale) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF087D91),
-    brightness: brightness,
-  );
-  final dark = brightness == Brightness.dark;
+ThemeData _theme(AppPalette palette, Locale locale) {
+  final scheme = palette.scheme;
   // Bundled Inter for English, Vazirmatn for Persian and Arabic, and the
   // platform's typography for the remaining languages.
   final font = languageFont(locale.languageCode);
   final theme = ThemeData(
     colorScheme: scheme,
     fontFamily: font,
-    scaffoldBackgroundColor: dark
-        ? const Color(0xFF090F23)
-        : const Color(0xFFF3F8FC),
+    scaffoldBackgroundColor: palette.background,
+    extensions: [palette],
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? const Color(0xFF111B35) : Colors.white,
+      color: palette.panel,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
     ),
   );
   return theme.copyWith(
     navigationBarTheme: NavigationBarThemeData(
-      indicatorColor: dark ? const Color(0xFF155569) : const Color(0xFFB4F5EE),
+      backgroundColor: palette.navigation,
+      indicatorColor: scheme.secondaryContainer,
     ),
     navigationRailTheme: NavigationRailThemeData(
-      indicatorColor: dark ? const Color(0xFF155569) : const Color(0xFFB4F5EE),
-      backgroundColor: dark ? const Color(0xFF101C3B) : const Color(0xFFE3F0F6),
+      indicatorColor: scheme.secondaryContainer,
+      backgroundColor: palette.navigation,
       // NavigationRail replaces DefaultTextStyle, so retain the resolved
       // platform font instead of letting a null family choose a fallback.
       selectedLabelTextStyle: theme.textTheme.labelLarge!.copyWith(
@@ -111,14 +108,17 @@ class VpnApp extends StatelessWidget {
       // The theme depends on the resolved language for its font.
       builder: (context, child) {
         final locale = Localizations.localeOf(context);
-        final dark = switch (settings.themeMode) {
-          ThemeMode.dark => true,
-          ThemeMode.light => false,
-          ThemeMode.system =>
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+        final brightness = switch (settings.appearance) {
+          Appearance.white => Brightness.light,
+          Appearance.black => Brightness.dark,
+          _ => switch (settings.themeMode) {
+            ThemeMode.dark => Brightness.dark,
+            ThemeMode.light => Brightness.light,
+            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+          },
         };
         return Theme(
-          data: _theme(dark ? Brightness.dark : Brightness.light, locale),
+          data: _theme(AppPalette(settings.appearance, brightness), locale),
           // A clear ring around what a remote or the keyboard chose.
           child: FocusRing(
             atStart: Platform.isAndroid && AndroidCore.isTv,
@@ -322,7 +322,7 @@ class _ShellState extends State<Shell> {
         );
       }
       return Scaffold(
-        body: AnnouncementOverlay(
+        body: SafeArea(child: AnnouncementOverlay(
           settings: widget.settings,
           onOpenUpdates: () => setState(() => _page = _Page.about),
           child: Row(
@@ -332,7 +332,7 @@ class _ShellState extends State<Shell> {
                 onDestinationSelected: select,
                 // Icons with their names beside them.
                 extended: true,
-                minExtendedWidth: 190,
+                minExtendedWidth: 196,
                 leading: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                   child: Row(
@@ -341,6 +341,7 @@ class _ShellState extends State<Shell> {
                       const SizedBox(width: 10),
                       Text(
                         l.appTitle,
+                        textDirection: TextDirection.ltr,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
                       ),
@@ -361,25 +362,81 @@ class _ShellState extends State<Shell> {
                 trailingAtBottom: true,
                 scrollable: true,
               ),
-              // A maximized window: the pages stay as wide as reads well; the
-              // home page, centered by itself, keeps its colors to the edges.
               Expanded(
-                child: page == _Page.overview || status == null
-                    ? content
-                    : Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1000),
-                          child: content,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 14, 14, 14),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Column(
+                      children: [
+                        _WorkspaceHeader(title: items[pages.indexOf(page)].$3),
+                        Expanded(
+                          child: page == _Page.overview || status == null
+                              ? content
+                              : Align(
+                                  alignment: Alignment.topCenter,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 920),
+                                    child: content,
+                                  ),
+                                ),
                         ),
-                      ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
+        )),
       );
     },
   );
+}
+
+class _WorkspaceHeader extends StatelessWidget {
+  const _WorkspaceHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        ],
+      ),
+    );
+  }
 }
 
 /// The side menu's traffic, in one card: the speed now, over a line of

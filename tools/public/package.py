@@ -123,7 +123,7 @@ def android_metadata(src):
     # Preserve the fully qualified activity/service names used by the stock DEX.
     for suffix in ("", ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", ".androidx-startup"):
         manifest = substitute(manifest, wide(old + suffix + "\0"), wide(new + suffix + "\0"))
-    manifest = substitute(manifest, struct.pack("<HHI", 8, 4096, 285), struct.pack("<HHI", 8, 4096, 287))
+    manifest = substitute(manifest, struct.pack("<HHI", 8, 4096, 285), struct.pack("<HHI", 8, 4096, 289))
     assert wide("1.0.24") in manifest and wide(old + ".MainActivity") in manifest
     table = substitute(src.read("resources.arsc"), wide(old + "\0"), wide(new + "\0"))
     # Keep offsets intact in the UTF-8 pool, including both length fields.
